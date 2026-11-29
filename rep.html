@@ -1014,13 +1014,7 @@
         <fieldset class="field-set">
           <legend>Pricing </legend>
           <div class="form-grid">
-            <div class="form-group field field--wide field--select">
-              <label class="field-label" for="s-stcPeriod">STC install period</label>
-              <div class="field-control">
-                <select id="s-stcPeriod" class="stc-period" onchange="setStcPeriod(this.value)" aria-describedby="s-stcPeriod-hint"></select>
-              </div>
-              <span class="field-hint" id="s-stcPeriod-hint">Solar deeming and battery STC rate, on every tab · STCs end 31 Dec 2030</span>
-            </div>
+            
             <div class="form-group field field--wide field--select">
               <label class="field-label" for="s-carCharger">Car charger</label>
               <div class="field-control">
@@ -1119,27 +1113,14 @@
   }
 
   // ── STC rules (public CER rules, the same integer maths as the owner calculator) ───────────────────────
-  function defaultPeriod() {
-    var d = new Date();
-    var today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    var P = B.d.periods, p = P[1];                             // never earlier than the second period on the list
-    P.forEach(function (x) { if (x.from <= today && x.from > p.from) p = x; });
-    return p;
-  }
+  // The install period is fixed: the rep's file carries the one period every calculator but the owner's prices on
+  // (owner, 30 Nov 2026: the 2026 deeming period, with no switch).
   function solarStcs(watts, years) { return Math.floor(Math.round(watts) * 1382 * years / 1000000); }
   function batteryStcs(kwh, cap, pp) {
     var K = Math.round(Math.max(0, Math.min(kwh, cap, 50)) * 1000);
     var b1 = Math.min(K, 14000), b2 = Math.max(0, Math.min(K, 28000) - 14000), b3 = Math.max(0, K - 28000);
     return Math.floor(Math.round(pp.factor * 10) * (100 * b1 + 60 * b2 + 15 * b3) / 1000000);
   }
-  window.setStcPeriod = function (id) {
-    var pp = B && B.d.periods.find(function (x) { return x.id === id; });
-    if (!pp) return;
-    period = pp;
-    var sel = $('s-stcPeriod'); if (sel.value !== id) sel.value = id;
-    window.calcSig();
-  };
-
   // ── commission ─────────────────────────────────────────────────────────────────────────────────────────
   function commission(numPanels, hasBattery, kwh, price) {
     var c = B.c;
@@ -1357,7 +1338,6 @@
         e.value = q.inputs[e.id];
       }
     });
-    var pp = B.d.periods.find(function (p) { return p.id === $('s-stcPeriod').value; }); if (pp) period = pp;
     $('q-customer').value = q.customer;
     window.calcSig();
     status('Opened ' + q.customer + '. Prices are today\u2019s, so they can differ from the day it was saved.', '');
@@ -1415,10 +1395,7 @@
 
     $('rep-name').textContent = B.name;
     document.title = 'Sigenergy — Pricing Calculator (' + B.name + ')';
-    var sel = $('s-stcPeriod');
-    sel.innerHTML = B.d.periods.map(function (pp) { return '<option value="' + pp.id + '">' + pp.label + ' · solar ' + yearsText(pp.solarYears) + ' · battery ' + pp.factor + '</option>'; }).join('');
-    period = defaultPeriod();
-    sel.value = period.id;
+    period = B.d.period;
     if (note) note.hidden = true;
     $('rep-app').hidden = false;
     window.calcSig();
