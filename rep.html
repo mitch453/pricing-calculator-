@@ -1114,7 +1114,7 @@
 
   // ── STC rules (public CER rules, the same integer maths as the owner calculator) ───────────────────────
   // The install period is fixed: the rep's file carries the one period every calculator but the owner's prices on
-  // (owner, 30 Nov 2026: the 2026 deeming period, with no switch).
+  // (owner, 30 Nov 2026: no switch; 10 Dec 2026: the Jan–Jun 2027 period).
   function solarStcs(watts, years) { return Math.floor(Math.round(watts) * 1382 * years / 1000000); }
   function batteryStcs(kwh, cap, pp) {
     var K = Math.round(Math.max(0, Math.min(kwh, cap, 50)) * 1000);
