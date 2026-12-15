@@ -896,7 +896,7 @@
             <div class="form-group field field--wide field--select">
               <label class="field-label" for="s-inverterType">Inverter</label>
               <div class="field-control">
-                <select id="s-inverterType" onchange="calcSig()">
+                <select id="s-inverterType" onchange="sigInverterPicked()">
                   <optgroup label="Single Phase">
                     <option value="ec5sp">EC 5.0 SP</option>
                     <option value="ec6sp">EC 6.0 SP</option>
@@ -1139,6 +1139,12 @@
     return row('Your commission' + (atTyped ? ' at ' + fmt(price) : '') + ' (' + how + ')', fmt(commission(numPanels, hasBattery, kwh, price)), 'big');
   }
 
+  // picking an inverter picks the gateway of the same phase; the gateway can still be changed by hand afterwards
+  window.sigInverterPicked = function () {
+    $('s-gatewayType').value = /tp$/.test($('s-inverterType').value) ? 'tp' : 'sp';
+    window.calcSig();
+  };
+
   // ── the calculation ────────────────────────────────────────────────────────────────────────────────────
   window.calcSig = function () {
     if (!B) return;
@@ -1190,7 +1196,7 @@
     p += extrasEx * m.xf;
     p += m.cp * numPanels + (!hasBattery ? 0 : m.ck > 0 ? m.ck * kwh : m.cb) + m.cf;
     p += hasBattery ? (hasPanels ? (m.csb || 0) : (m.cbo || 0)) : (hasPanels ? (m.cso || 0) : 0);   // a 'by sale' rep's amount for this kind of sale
-    var price = Math.round(p * (1 + B.c.pct) * 1e6) / 1e6;   // to the millionth of a dollar, so a half-cent rounds the way the owner calculator's figure does
+    var price = Math.ceil(p * (1 + B.c.pct) * 100 - 1e-6) / 100;   // whole cents, rounded up, as the owner calculator's price is
 
     var h = '<div class="recommended-row"><span class="label">Recommended Sale Price (inc GST)' + (extrasInc > 0 ? ' (+ extras)' : '') + '</span><span class="value">' + fmt(price) + '</span><span class="sub"></span></div>';
     h += commissionRow(numPanels, hasBattery, kwh, price, false);
