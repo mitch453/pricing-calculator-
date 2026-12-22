@@ -1122,21 +1122,14 @@
     return Math.floor(Math.round(pp.factor * 10) * (100 * b1 + 60 * b2 + 15 * b3) / 1000000);
   }
   // ── commission ─────────────────────────────────────────────────────────────────────────────────────────
+  // Never shown on the page (owner, 22 Dec 2026: a customer can see the rep's screen; the summary had a line for it
+  // until then). It is still inside the price, and the amount goes to the office with a saved quote.
   function commission(numPanels, hasBattery, kwh, price) {
     var c = B.c;
     if (c.type === 'onbooks') return c.perPanel * numPanels + (!hasBattery ? 0 : c.perKwh > 0 ? c.perKwh * (kwh || 0) : c.perBattery);
     if (c.type === 'commsonly') return c.flat;
     if (c.type === 'bysale') return hasBattery ? (numPanels > 0 ? c.solarBattery : c.batteryOnly) : (numPanels > 0 ? c.solarOnly : 0);
     return c.pct > 0 ? (price || 0) * c.pct / (1 + c.pct) : 0;
-  }
-  function commissionRow(numPanels, hasBattery, kwh, price, atTyped) {
-    var c = B.c;
-    var bat = !hasBattery ? '' : c.perKwh > 0 ? ' + ' + +(kwh || 0).toFixed(2) + 'kWh &times; $' + c.perKwh : ' + $' + c.perBattery + ' battery';
-    var how = c.type === 'onbooks' ? numPanels + ' panel' + (numPanels === 1 ? '' : 's') + ' &times; $' + c.perPanel + bat
-            : c.type === 'commsonly' ? '$' + c.flat.toLocaleString('en-AU') + ' a sale'
-            : c.type === 'bysale' ? (hasBattery ? (numPanels > 0 ? 'battery and solar sale' : 'battery-only sale') : (numPanels > 0 ? 'solar-only sale' : 'no panels or battery'))
-            : +(c.pct * 100).toFixed(2) + '% on top, inside the price';
-    return row('Your commission' + (atTyped ? ' at ' + fmt(price) : '') + ' (' + how + ')', fmt(commission(numPanels, hasBattery, kwh, price)), 'big');
   }
 
   // picking an inverter picks the gateway of the same phase; the gateway can still be changed by hand afterwards
@@ -1199,7 +1192,6 @@
     var price = Math.ceil(p * (1 + B.c.pct) * 100 - 1e-6) / 100;   // whole cents, rounded up, as the owner calculator's price is
 
     var h = '<div class="recommended-row"><span class="label">Recommended Sale Price (inc GST)' + (extrasInc > 0 ? ' (+ extras)' : '') + '</span><span class="value">' + fmt(price) + '</span><span class="sub"></span></div>';
-    h += commissionRow(numPanels, hasBattery, kwh, price, false);
     h += '<div class="summary-divider"></div>';
     if (hasPanels) h += row('Solar STCs (' + sStc + ' &times; $' + d.stcPrice + ', ' + period.year + ' &mdash; ' + yearsText(period.solarYears) + ')', '&minus; ' + fmt(sVal));
     if (hasBattery) h += kwh > d.maxNominal
@@ -1213,7 +1205,6 @@
       h += row('Extras Total (inc GST)', fmt(extrasInc));
     }
     if (salePrice !== null && salePrice > 0) {
-      if (B.c.pct > 0) h += commissionRow(numPanels, hasBattery, kwh, salePrice, true);
       h += Math.round(salePrice * 100) < Math.round(price * 100)
         ? '<div class="margin-alert low">Price is below the recommended minimum &mdash; please review</div>'
         : '<div class="margin-alert ok">Price is acceptable</div>';
