@@ -1124,11 +1124,12 @@
   // ── commission ─────────────────────────────────────────────────────────────────────────────────────────
   // Never shown on the page (owner, 22 Dec 2026: a customer can see the rep's screen; the summary had a line for it
   // until then). It is still inside the price, and the amount goes to the office with a saved quote.
-  function commission(numPanels, hasBattery, kwh, price) {
+  function commission(numPanels, hasBattery, kwh, price, credit) {
     var c = B.c;
     if (c.type === 'onbooks') return c.perPanel * numPanels + (!hasBattery ? 0 : c.perKwh > 0 ? c.perKwh * (kwh || 0) : c.perBattery);
     if (c.type === 'commsonly') return c.flat;
     if (c.type === 'bysale') return hasBattery ? (numPanels > 0 ? c.solarBattery : c.batteryOnly) : (numPanels > 0 ? c.solarOnly : 0);
+    if (c.type === 'basepct') return c.ofSale * ((price || 0) + (credit || 0)) / 1.1;
     return c.pct > 0 ? (price || 0) * c.pct / (1 + c.pct) : 0;
   }
 
@@ -1212,7 +1213,7 @@
     $('s-summary').innerHTML = h;
     var low = (salePrice !== null && salePrice > 0) ? Math.round(salePrice * 100) < Math.round(price * 100) : null;
     LAST = { numPanels: numPanels, numInverters: numInverters, n9: n9, n8: n8, n5: n5, kwh: kwh, kw: numPanels * d.watts / 1000,
-             price: price, commission: commission(numPanels, hasBattery, kwh, price), solarStcs: sStc, batteryStcs: bStc, stcValue: stcVal,
+             price: price, commission: commission(numPanels, hasBattery, kwh, price, stcVal), solarStcs: sStc, batteryStcs: bStc, stcValue: stcVal,
              extrasEx: extrasEx, extrasInc: extrasInc, salePrice: (salePrice !== null && salePrice > 0) ? salePrice : null, verdict: low === null ? null : low ? 'low' : 'ok' };
     syncPriceBar();
   };
